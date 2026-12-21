@@ -1,0 +1,50 @@
+:root {
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: #fbf7ef;
+  --bg-soft: #f3ede1;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+
+  --ink: #16241e;
+  --ink-soft: #36473f;
+  --muted: #697c72;
+  --line: #e7e1d5;
+
+  --green-900: #0c3b2c;
+  --green-800: #0f513d;
+  --green-700: #146b4f;
+  --green-600: #1b7f5c;
+  --green-500: #2b9b72;
+
+  --mint-100: #e6f4ec;
+  --mint-200: #d3ecdd;
+  --mint-50: #eef7f2;
+
+  --amber-ink: #8a5a12;
+  --amber-bg: #fbf0d9;
+  --red-ink: #a13f36;
+  --red-bg: #fbece9;
+  --blue-ink: #4857a6;
+  --blue-bg: #eef0fb;
+
+  --radius-xl: 30px;
+  --radius-lg: 24px;
+  --radius-md: 18px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 16px 40px rgba(18, 58, 42, 0.09), 0 2px 6px rgba(18, 58, 42, 0.04);
+  --shadow-soft: 0 8px 24px rgba(18, 58, 42, 0.06), 0 1px 3px rgba(18, 58, 42, 0.04);
+  --shadow-float: 0 16px 40px rgba(14, 58, 42, 0.16), 0 2px 8px rgba(14, 58, 42, 0.06);
+}
+
+html[lang='hi-IN'] {
+  --font-heading: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-body: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+html[lang='en-US'] {
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

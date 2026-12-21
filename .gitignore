@@ -1,2 +1,10 @@
 .ideavo/project
 *.log
+node_modules
+apps/*/node_modules
+dist
+apps/*/dist
+_site
+.vite
+*.local
+.DS_Store
