@@ -1,0 +1,25 @@
+{
+  "systemSetup": [],
+  "templateName": "custom",
+  "projectDependencies": [],
+  "codeChecks": [],
+  "buildSteps": [],
+  "runStep": [],
+  "deploySteps": [],
+  "cleanupFiles": [
+    "node_modules",
+    ".vite",
+    "dist",
+    "_site",
+    "apps/*/node_modules",
+    "apps/*/dist",
+    "*.log"
+  ],
+  "packageManager": "npm",
+  "envPaths": [
+    {
+      "name": "default",
+      "path": ".env"
+    }
+  ]
+}
