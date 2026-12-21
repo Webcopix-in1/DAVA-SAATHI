@@ -15,7 +15,7 @@ interface SelectedPhoto {
 }
 
 export function PrescriptionPage() {
-  const { t, navigate, qrPharmacy, addRequest, showToast } = useApp();
+  const { t, navigate, qrPharmacy, addRequest, showToast, playSuccess } = useApp();
   const [step, setStep] = useState<'form' | 'review'>('form');
   const [selected, setSelected] = useState<SelectedPhoto | null>(null);
   const [showChooser, setShowChooser] = useState(true);
@@ -95,11 +95,14 @@ export function PrescriptionPage() {
       kind: 'prescription',
       pharmacyId: qrPharmacy.id,
       createdAt: new Date().toISOString(),
-      status: 'pending',
+      response: 'pending',
+      stage: 'none',
+      items: [],
       sampleImage: selected.kind === 'sample' ? selected.src : 'local-demo',
       note: note.trim() ? note.trim() : undefined,
     };
     addRequest(record);
+    playSuccess();
     navigate({ screen: 'confirmation', requestId: record.id, fromSubmit: true });
   };
 
@@ -198,7 +201,7 @@ export function PrescriptionPage() {
                           className="sample-option"
                           onClick={() => chooseSample(sample.src, t(sample.labelKey))}
                         >
-                          <img src={asset(sample.src)} alt={t(sample.labelKey)} loading="lazy" />
+                          <img src={asset(sample.src)} alt={t(sample.labelKey)} width={800} height={528} loading="lazy" decoding="async" />
                           <span className="sample-option-label">{t(sample.labelKey)}</span>
                         </button>
                       ))}
@@ -212,6 +215,7 @@ export function PrescriptionPage() {
                       className="sample-preview-image"
                       src={selected.src}
                       alt={selected.kind === 'local' ? t('localPhotoAlt') : selected.label}
+                      decoding="async"
                     />
                     <span className="sample-preview-badge">
                       {selected.kind === 'local' ? t('localPreviewBadge') : t('sampleBadge')}

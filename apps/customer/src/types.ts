@@ -8,12 +8,15 @@ export type ScreenName =
   | 'medicine'
   | 'prescription'
   | 'confirmation'
+  | 'payment'
   | 'requests'
   | 'nearby'
-  | 'help';
+  | 'help'
+  | 'reviews';
 
 export interface Owner {
   name: string;
+  roleKey: TranslationKey;
   photo?: string;
 }
 
@@ -35,11 +38,31 @@ export interface Pharmacy {
   owner?: Owner;
 }
 
+export type UnitKey =
+  | 'unitTablet'
+  | 'unitStrip'
+  | 'unitPack'
+  | 'unitBottle'
+  | 'unitSachet';
+
 export interface Medicine {
   id: string;
   name: string;
   strength: string;
   packKey: TranslationKey;
+  unitKey: UnitKey;
+  demoPrice: number;
+}
+
+export interface RequestItem {
+  id: string;
+  name: string;
+  strength?: string;
+  unitKey: UnitKey;
+  quantity: number;
+  medicineId?: string;
+  packKey?: TranslationKey;
+  demoPrice?: number;
 }
 
 export interface SampleImage {
@@ -48,18 +71,35 @@ export interface SampleImage {
   labelKey: TranslationKey;
 }
 
-export type DemoStatus = 'pending' | 'available' | 'unavailable' | 'tomorrow';
+export type ShopResponse = 'pending' | 'available' | 'unavailable' | 'tomorrow';
+
+export type FulfillmentStage = 'none' | 'preparing' | 'ready' | 'collected';
 
 export interface RequestRecord {
   id: string;
   kind: 'medicine' | 'prescription';
   pharmacyId: string;
   createdAt: string;
-  status: DemoStatus;
-  medicineName?: string;
-  quantity?: number;
+  response: ShopResponse;
+  stage: FulfillmentStage;
+  items: RequestItem[];
   note?: string;
   sampleImage?: string;
+  paymentDone?: boolean;
+  pickupCode?: string;
+  reviewed?: boolean;
+  reviewId?: string;
+}
+
+export interface Review {
+  id: string;
+  author: string;
+  rating: number;
+  text: string;
+  date: string;
+  demo: true;
+  mine?: boolean;
+  pharmacyId?: string;
 }
 
 export interface RouteState {

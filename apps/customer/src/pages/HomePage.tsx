@@ -1,10 +1,15 @@
+import { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { DemoBadge, OpenPill } from '../components/Pills';
+import { Stars } from '../components/StarRating';
 import { Icon } from '../components/Icon';
+import { Modal } from '../components/Modal';
 import { asset } from '../utils';
 import { getNearbyPharmacies } from '../data/pharmacies';
+import { averageRating } from '../data/reviews';
 import {
+  formatDate,
   formatDuration,
   formatHoursRange,
   formatTime,
@@ -12,24 +17,28 @@ import {
 } from '../data/hours';
 
 export function HomePage() {
-  const { t, navigate, qrPharmacy } = useApp();
+  const { t, navigate, qrPharmacy, reviews, locale } = useApp();
+  const [ownerOpen, setOwnerOpen] = useState(false);
   const status = getOpenStatus(qrPharmacy);
   const nearby = getNearbyPharmacies(qrPharmacy.id);
   const nearbyOpen = nearby.filter((pharmacy) => {
     const shopStatus = getOpenStatus(pharmacy);
     return shopStatus.hasValidHours && shopStatus.isOpen;
   });
-  const ownerInitial = qrPharmacy.owner?.name.trim().charAt(0).toUpperCase();
+  const owner = qrPharmacy.owner;
+  const ownerInitial = owner?.name.trim().charAt(0).toUpperCase();
   const hoursRange = formatHoursRange(qrPharmacy, t('open24Hours'));
+  const rating = averageRating(reviews);
+  const latestReviews = reviews.slice(0, 2);
 
   const statusDetail = status.hasValidHours
     ? status.is24Hours
       ? ''
       : status.isOpen && status.closingInMinutes !== null
-      ? t('closesIn', { time: formatDuration(status.closingInMinutes, t) })
-      : status.opensAtMinutes !== null
-        ? t('opensAt', { time: formatTime(status.opensAtMinutes) })
-        : ''
+        ? t('closesIn', { time: formatDuration(status.closingInMinutes, t) })
+        : status.opensAtMinutes !== null
+          ? t('opensAt', { time: formatTime(status.opensAtMinutes) })
+          : ''
     : '';
 
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -56,18 +65,18 @@ export function HomePage() {
               className="hero-photo"
               src={asset(qrPharmacy.image)}
               alt={qrPharmacy.name}
+              width={800}
+              height={534}
               loading="eager"
+              decoding="async"
             />
             <div className="hero-photo-shade" aria-hidden="true" />
             <div className="float-meds" aria-hidden="true">
               <span className="float-med float-med-a">
-                <Icon name="pill" size={20} />
-              </span>
-              <span className="float-med float-med-b">
-                <Icon name="sparkle" size={16} />
+                <Icon name="pill" size={18} />
               </span>
               <span className="float-med float-med-c">
-                <Icon name="pill" size={14} />
+                <Icon name="sparkle" size={14} />
               </span>
             </div>
             <span className="photo-demo-chip">{t('demoShopCard')}</span>
@@ -105,7 +114,7 @@ export function HomePage() {
                 onClick={() => navigate({ screen: 'prescription' })}
               >
                 <span className="action-btn-icon">
-                  <Icon name="prescription" size={22} />
+                  <Icon name="scanDoc" size={22} />
                 </span>
                 <span className="action-btn-text">
                   <strong>{t('sendPrescription')}</strong>
@@ -139,24 +148,40 @@ export function HomePage() {
                 </div>
               </div>
 
-              {qrPharmacy.owner && (
-                <div className="info-row">
-                  {qrPharmacy.owner.photo ? (
+              {owner && (
+                <button
+                  type="button"
+                  className="info-row owner-row"
+                  aria-label={t('ownerProfileButton')}
+                  onClick={() => setOwnerOpen(true)}
+                >
+                  {owner.photo ? (
                     <img
                       className="owner-photo"
-                      src={asset(qrPharmacy.owner.photo)}
-                      alt={qrPharmacy.owner.name}
+                      src={asset(owner.photo)}
+                      alt=""
+                      width={800}
+                      height={1200}
+                      loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <span className="owner-initial" aria-hidden="true">
                       {ownerInitial}
                     </span>
                   )}
-                  <div className="info-text">
+                  <span className="info-text">
                     <span className="info-label">{t('ownerLabel')}</span>
-                    <span className="info-value">{qrPharmacy.owner.name}</span>
-                  </div>
-                </div>
+                    <span className="info-value">{owner.name}</span>
+                    <span className="owner-hint">
+                      <Icon name="user" size={13} />
+                      {t('ownerProfileHint')}
+                    </span>
+                  </span>
+                  <span className="owner-chevron" aria-hidden="true">
+                    <Icon name="chevronRight" size={18} />
+                  </span>
+                </button>
               )}
             </div>
 
@@ -177,6 +202,52 @@ export function HomePage() {
             </p>
           </div>
         </article>
+
+        <section className="card home-reviews-card" aria-labelledby="home-reviews-title">
+          <div className="reviews-card-head">
+            <div>
+              <h2 id="home-reviews-title">{t('reviewsHomeTitle')}</h2>
+              <p>{t('reviewsHomeSub')}</p>
+            </div>
+            <DemoBadge label={t('reviewDemoBadge')} />
+          </div>
+
+          <div className="reviews-summary">
+            <strong className="reviews-score">{rating.toFixed(1)}</strong>
+            <div className="reviews-summary-text">
+              <Stars value={rating} size={16} />
+              <span>{t('reviewsCount', { count: reviews.length })}</span>
+            </div>
+          </div>
+
+          {latestReviews.length > 0 ? (
+            <ul className="home-review-list">
+              {latestReviews.map((review) => (
+                <li key={review.id} className="home-review-item">
+                  <div className="home-review-top">
+                    <strong>{review.author}</strong>
+                    <Stars value={review.rating} size={13} />
+                  </div>
+                  {review.text && <p>{review.text}</p>}
+                  <span className="review-meta">
+                    {formatDate(review.date, locale)} · {t('reviewDemoBadge')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty-inline">{t('reviewsEmpty')}</p>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-small view-all-btn"
+            onClick={() => navigate({ screen: 'reviews' })}
+          >
+            {t('reviewsSeeAll')}
+            <Icon name="chevronRight" size={17} />
+          </button>
+        </section>
 
         <section className="section nearby-section">
           <div className="section-heading">
@@ -200,7 +271,10 @@ export function HomePage() {
                         className="nearby-mini-photo"
                         src={asset(pharmacy.image)}
                         alt={pharmacy.name}
+                        width={800}
+                        height={533}
                         loading="lazy"
+                        decoding="async"
                       />
                       <span className="mini-demo-chip">{t('demoShort')}</span>
                     </div>
@@ -234,6 +308,57 @@ export function HomePage() {
 
         <p className="page-footnote">{t('footerNote')}</p>
       </main>
+
+      <Modal
+        open={ownerOpen && Boolean(owner)}
+        onClose={() => setOwnerOpen(false)}
+        title={t('ownerProfileTitle')}
+        closeLabel={t('close')}
+      >
+        {owner && (
+          <div className="owner-profile">
+            <div className="owner-profile-photo-wrap">
+              {owner.photo ? (
+                <img
+                  className="owner-profile-photo"
+                  src={asset(owner.photo)}
+                  alt={t('ownerProfilePhotoAlt')}
+                  width={800}
+                  height={1200}
+                  decoding="async"
+                />
+              ) : (
+                <span className="owner-profile-initial" aria-hidden="true">
+                  {ownerInitial}
+                </span>
+              )}
+              <span className="owner-profile-demo">
+                <Icon name="shield" size={13} />
+                {t('demoShort')}
+              </span>
+            </div>
+            <div className="owner-profile-body">
+              <div className="owner-profile-name-row">
+                <h3>{owner.name}</h3>
+                <DemoBadge />
+              </div>
+              <span className="info-label">{t('ownerRoleLabel')}</span>
+              <span className="owner-role">{t(owner.roleKey)}</span>
+              <p className="micro-note">
+                <Icon name="shield" size={15} />
+                {t('ownerPublicNote')}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setOwnerOpen(false)}
+            >
+              {t('close')}
+            </button>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

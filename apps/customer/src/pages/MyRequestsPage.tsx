@@ -2,21 +2,29 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
-import { StatusPill } from '../components/Pills';
+import { ProgressPill } from '../components/Pills';
 import { asset } from '../utils';
 import { findPharmacy } from '../data/pharmacies';
 import { findSampleImage } from '../data/samples';
 import { formatDate } from '../data/hours';
+import { quantityUnitLabel } from '../data/medicines';
 
 type Filter = 'all' | 'medicine' | 'prescription';
 
 export function MyRequestsPage() {
-  const { t, requests, navigate, locale, qrPharmacy } = useApp();
+  const {
+    t,
+    requests,
+    navigate,
+    locale,
+    qrPharmacy,
+    deleteRequest,
+    removePrescriptionPreview,
+  } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
 
   const filtered = useMemo(
-    () =>
-      requests.filter((request) => (filter === 'all' ? true : request.kind === filter)),
+    () => requests.filter((request) => (filter === 'all' ? true : request.kind === filter)),
     [requests, filter],
   );
 
@@ -67,7 +75,11 @@ export function MyRequestsPage() {
             </span>
             <h2>{t('emptyTitle')}</h2>
             <p>{t('emptyBody')}</p>
-            <button type="button" className="btn btn-primary" onClick={() => navigate({ screen: 'home' })}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate({ screen: 'home' })}
+            >
               {t('findMedicine')}
             </button>
           </div>
@@ -76,6 +88,8 @@ export function MyRequestsPage() {
             {filtered.map((request) => {
               const pharmacy = findPharmacy(request.pharmacyId) ?? qrPharmacy;
               const sample = findSampleImage(request.sampleImage);
+              const firstItem = request.items[0];
+              const extraItems = request.items.length - 1;
               return (
                 <article key={request.id} className="card request-card">
                   <div className="request-card-top">
@@ -88,13 +102,15 @@ export function MyRequestsPage() {
                       </span>
                       <strong>
                         {request.kind === 'medicine'
-                          ? request.medicineName
+                          ? firstItem
+                            ? `${firstItem.name}${extraItems > 0 ? ` +${extraItems}` : ''}`
+                            : t('typeMedicine')
                           : sample
                             ? t(sample.labelKey)
                             : t('typePrescription')}
                       </strong>
                     </div>
-                    <StatusPill status={request.status} />
+                    <ProgressPill request={request} />
                   </div>
 
                   <div className="request-card-meta">
@@ -108,32 +124,76 @@ export function MyRequestsPage() {
                     </span>
                   </div>
 
-                  {request.kind === 'medicine' && (
-                    <div className="request-card-detail">
-                      {t('quantitySummary')}: {request.quantity}
-                      {request.note ? ` · ${request.note}` : ''}
-                    </div>
+                  {request.items.length > 0 && (
+                    <ul className="request-card-items">
+                      {request.items.map((item) => (
+                        <li key={item.id}>
+                          <span>
+                            {item.name}
+                            {item.strength ? ` · ${item.strength}` : ''}
+                          </span>
+                          <strong>
+                            {item.quantity} {quantityUnitLabel(item.quantity, item.unitKey, t)}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
                   )}
+
                   {request.kind === 'prescription' && sample && (
                     <div className="request-card-sample">
-                      <img src={asset(sample.src)} alt={t(sample.labelKey)} loading="lazy" />
+                      <img
+                        src={asset(sample.src)}
+                        alt={t(sample.labelKey)}
+                        width={800}
+                        height={528}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <span>{request.note || t('sampleBadge')}</span>
                     </div>
+                  )}
+                  {request.kind === 'prescription' && !sample && request.note && (
+                    <div className="request-card-detail">{request.note}</div>
+                  )}
+                  {request.kind === 'medicine' && request.note && (
+                    <div className="request-card-detail">{request.note}</div>
                   )}
 
                   <div className="request-card-foot">
                     <span className="request-id">{request.id}</span>
+                    <div className="request-card-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        onClick={() =>
+                          navigate({ screen: 'confirmation', requestId: request.id, fromSubmit: false })
+                        }
+                      >
+                        {t('reopen')}
+                        <Icon name="chevronRight" size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost-danger btn-small"
+                        onClick={() => deleteRequest(request.id)}
+                      >
+                        <Icon name="trash" size={15} />
+                        {t('deleteRequest')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {request.sampleImage && (
                     <button
                       type="button"
-                      className="btn btn-secondary btn-small"
-                      onClick={() =>
-                        navigate({ screen: 'confirmation', requestId: request.id, fromSubmit: false })
-                      }
+                      className="btn btn-ghost-danger btn-small request-preview-remove"
+                      onClick={() => removePrescriptionPreview(request.id)}
                     >
-                      {t('reopen')}
-                      <Icon name="chevronRight" size={15} />
+                      <Icon name="trash" size={15} />
+                      {t('deletePrescriptionPreview')}
                     </button>
-                  </div>
+                  )}
                 </article>
               );
             })}

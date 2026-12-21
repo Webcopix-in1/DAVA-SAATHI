@@ -34,7 +34,11 @@ export type IconName =
   | 'star'
   | 'qr'
   | 'chat'
-  | 'sparkle';
+  | 'sparkle'
+  | 'scanDoc'
+  | 'volume'
+  | 'receipt'
+  | 'lock';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -207,6 +211,33 @@ const paths: Record<IconName, JSX.Element> = {
     </>
   ),
   sparkle: <path d="M12 3.5c.6 4.7 3.3 7.4 8 8-4.7.6-7.4 3.3-8 8-.6-4.7-3.3-7.4-8-8 4.7-.6 7.4-3.3 8-8Z" />,
+  scanDoc: (
+    <>
+      <path d="M8 3.5h6l3.5 3.5V9" />
+      <path d="M8 3.5H6.5A1.5 1.5 0 0 0 5 5v3" />
+      <path d="M19 12v6.5a1.5 1.5 0 0 1-1.5 1.5H14" />
+      <path d="M10 20H6.5A1.5 1.5 0 0 1 5 18.5V16" />
+      <path d="M9 10h5M9 13.5h3.5M14 3.5V7h3.5" />
+    </>
+  ),
+  volume: (
+    <>
+      <path d="M5 9.5h3l4-3.5v12l-4-3.5H5v-5Z" />
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M6 3.5h12v17l-2.4-1.6L13.2 20l-2.4-1.6L8.4 20 6 18.4V3.5Z" />
+      <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 22, ...rest }: IconProps) {

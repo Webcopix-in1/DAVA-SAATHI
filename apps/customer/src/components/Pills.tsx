@@ -1,16 +1,14 @@
-import type { DemoStatus } from '../types';
+import type { RequestRecord } from '../types';
 import { useApp } from '../context/AppContext';
+import { requestProgressKey, requestProgressTone } from '../data/order';
 
-const statusKeyMap = {
-  pending: 'statusPending',
-  available: 'statusAvailable',
-  unavailable: 'statusUnavailable',
-  tomorrow: 'statusTomorrow',
-} as const;
-
-export function StatusPill({ status }: { status: DemoStatus }) {
+export function ProgressPill({ request }: { request: RequestRecord }) {
   const { t } = useApp();
-  return <span className={`status-pill status-${status}`}>{t(statusKeyMap[status])}</span>;
+  return (
+    <span className={`status-pill status-${requestProgressTone(request)}`}>
+      {t(requestProgressKey(request))}
+    </span>
+  );
 }
 
 export function DemoBadge({ label }: { label?: string }) {

@@ -15,6 +15,10 @@ export function ProfileMenu() {
     setLocale,
     notifications,
     setNotifications,
+    soundOn,
+    setSoundOn,
+    deleteProfileData,
+    deleteAccount,
     resetDemo,
     signOut,
     showToast,
@@ -23,6 +27,7 @@ export function ProfileMenu() {
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [canScrollMore, setCanScrollMore] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -40,6 +45,7 @@ export function ProfileMenu() {
       setName(profile.name);
       setPhone(profile.phone);
       setEditing(false);
+      setDeleteOpen(false);
     }
   }, [profileMenuOpen, profile.name, profile.phone]);
 
@@ -92,6 +98,21 @@ export function ProfileMenu() {
     setProfileMenuOpen(false);
     showToast(t('signedOut'));
   };
+
+  const handleDeleteProfile = () => {
+    deleteProfileData();
+    setProfileMenuOpen(false);
+    showToast(t('profileDataDeleted'));
+  };
+
+  const handleDeleteAccount = () => {
+    deleteAccount();
+    setDeleteOpen(false);
+    setProfileMenuOpen(false);
+    showToast(t('accountDeleted'));
+  };
+
+  const hasProfile = Boolean(profile.name.trim() || profile.phone.trim());
 
   const handleScrollMore = () => {
     scrollRef.current?.scrollBy({ top: 190, behavior: 'smooth' });
@@ -186,6 +207,19 @@ export function ProfileMenu() {
                 </button>
               )}
 
+              {hasProfile && (
+                <button
+                  type="button"
+                  className="drawer-row drawer-row-danger"
+                  onClick={handleDeleteProfile}
+                >
+                  <span className="drawer-row-icon">
+                    <Icon name="trash" size={19} />
+                  </span>
+                  <span>{t('deleteProfileData')}</span>
+                </button>
+              )}
+
               <div className="drawer-divider" />
               <h3 className="drawer-group-label">{t('sectionPreferences')}</h3>
 
@@ -235,6 +269,26 @@ export function ProfileMenu() {
                 </label>
               </section>
 
+              <section className="drawer-section">
+                <div className="drawer-section-title">
+                  <Icon name="volume" size={18} />
+                  <span>{t('soundPreference')}</span>
+                </div>
+                <label className="switch-row">
+                  <span>
+                    <strong>{t('soundTitle')}</strong>
+                    <small>{t('soundNote')}</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={soundOn}
+                    onChange={(event) => setSoundOn(event.target.checked)}
+                  />
+                  <span className="switch-track" aria-hidden="true" />
+                </label>
+              </section>
+
               <div className="drawer-divider" />
               <h3 className="drawer-group-label">{t('sectionMore')}</h3>
 
@@ -250,6 +304,16 @@ export function ProfileMenu() {
                   <Icon name="reset" size={19} />
                 </span>
                 <span>{t('demoReset')}</span>
+              </button>
+              <button
+                type="button"
+                className="drawer-row drawer-row-danger"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <span className="drawer-row-icon">
+                  <Icon name="trash" size={19} />
+                </span>
+                <span>{t('deleteAccount')}</span>
               </button>
               <button type="button" className="drawer-row drawer-row-danger" onClick={handleSignOut}>
                 <span className="drawer-row-icon">
@@ -293,6 +357,34 @@ export function ProfileMenu() {
         <button type="button" className="btn btn-primary" onClick={() => setPrivacyOpen(false)}>
           {t('privacyClose')}
         </button>
+      </Modal>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={t('deleteAccountConfirmTitle')}
+        closeLabel={t('close')}
+      >
+        <div className="privacy-body">
+          <p>{t('deleteAccountConfirmBody')}</p>
+        </div>
+        <div className="confirm-modal-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setDeleteOpen(false)}
+          >
+            {t('deleteAccountKeep')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost-danger"
+            onClick={handleDeleteAccount}
+          >
+            <Icon name="trash" size={17} />
+            {t('deleteAccountConfirmButton')}
+          </button>
+        </div>
       </Modal>
     </>
   );

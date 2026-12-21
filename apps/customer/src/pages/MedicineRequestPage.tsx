@@ -3,20 +3,33 @@ import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { RequestSteps } from '../components/RequestSteps';
 import { Icon } from '../components/Icon';
-import { medicineLabel, medicines } from '../data/medicines';
+import {
+  UNIT_KEYS,
+  medicineLabel,
+  medicines,
+  quantityUnitLabel,
+} from '../data/medicines';
 import { generateDemoRequestId } from '../data/requests';
-import type { RequestRecord } from '../types';
+import type { Medicine, RequestItem, UnitKey } from '../types';
+
+const clampQty = (value: number) =>
+  Math.min(20, Math.max(1, Number.isFinite(value) ? Math.round(value) : 1));
+
+function makeItemId(): string {
+  return `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export function MedicineRequestPage() {
-  const { t, navigate, qrPharmacy, addRequest } = useApp();
+  const { t, navigate, qrPharmacy, addRequest, playSuccess } = useApp();
   const [step, setStep] = useState<'form' | 'review'>('form');
-  const [medicineName, setMedicineName] = useState('');
-  const [quantity, setQuantity] = useState(1);
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState<RequestItem[]>([]);
+  const [manualUnit, setManualUnit] = useState<UnitKey>('unitStrip');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
-  const trimmed = medicineName.trim();
-  const matched = useMemo(
+  const trimmed = query.trim();
+  const exactMatch = useMemo(
     () =>
       medicines.find(
         (medicine) => medicineLabel(medicine).toLowerCase() === trimmed.toLowerCase(),
@@ -29,11 +42,13 @@ export function MedicineRequestPage() {
     const term = trimmed.toLowerCase();
     return medicines.filter(
       (medicine) =>
-        medicineLabel(medicine).toLowerCase().includes(term) || medicine.id.includes(term.replace(/\s+/g, '-')),
+        medicineLabel(medicine).toLowerCase().includes(term) ||
+        medicine.id.includes(term.replace(/\s+/g, '-')),
     );
   }, [trimmed]);
 
-  const clampQty = (value: number) => Math.min(20, Math.max(1, Number.isFinite(value) ? Math.round(value) : 1));
+  const isAdded = (medicine: Medicine) =>
+    items.some((item) => item.medicineId === medicine.id);
 
   const handleBack = () => {
     if (step === 'review') {
@@ -43,33 +58,114 @@ export function MedicineRequestPage() {
     }
   };
 
-  const handleReview = () => {
+  const addCatalogMedicine = (medicine: Medicine) => {
+    setItems((current) => {
+      const existing = current.find((item) => item.medicineId === medicine.id);
+      if (existing) {
+        return current.map((item) =>
+          item.id === existing.id
+            ? { ...item, quantity: clampQty(item.quantity + 1) }
+            : item,
+        );
+      }
+      return [
+        ...current,
+        {
+          id: makeItemId(),
+          name: medicine.name,
+          strength: medicine.strength,
+          unitKey: medicine.unitKey,
+          quantity: 1,
+          medicineId: medicine.id,
+          packKey: medicine.packKey,
+        },
+      ];
+    });
+    setError('');
+  };
+
+  const addManualItem = () => {
     if (!trimmed) {
       setError(t('errorMedicine'));
+      return;
+    }
+    setItems((current) => {
+      const existing = current.find(
+        (item) =>
+          !item.medicineId &&
+          item.name.toLowerCase() === trimmed.toLowerCase() &&
+          item.unitKey === manualUnit,
+      );
+      if (existing) {
+        return current.map((item) =>
+          item.id === existing.id
+            ? { ...item, quantity: clampQty(item.quantity + 1) }
+            : item,
+        );
+      }
+      return [
+        ...current,
+        {
+          id: makeItemId(),
+          name: trimmed,
+          unitKey: manualUnit,
+          quantity: 1,
+        },
+      ];
+    });
+    setQuery('');
+    setError('');
+  };
+
+  const updateQuantity = (id: string, delta: number) => {
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, quantity: clampQty(item.quantity + delta) } : item,
+      ),
+    );
+  };
+
+  const updateUnit = (id: string, unitKey: UnitKey) => {
+    setItems((current) =>
+      current.map((item) => (item.id === id ? { ...item, unitKey } : item)),
+    );
+  };
+
+  const removeItem = (id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  };
+
+  const handleReview = () => {
+    if (items.length === 0) {
+      setError(t('errorNoItems'));
       return;
     }
     setError('');
     setStep('review');
-    window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 0);
+    window.setTimeout(() => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    }, 0);
   };
 
   const handleSubmit = () => {
-    if (!trimmed) {
+    if (items.length === 0) {
       setStep('form');
-      setError(t('errorMedicine'));
+      setError(t('errorNoItems'));
       return;
     }
-    const record: RequestRecord = {
+    const record = {
       id: generateDemoRequestId(),
-      kind: 'medicine',
+      kind: 'medicine' as const,
       pharmacyId: qrPharmacy.id,
       createdAt: new Date().toISOString(),
-      status: 'pending',
-      medicineName: trimmed,
-      quantity,
+      response: 'pending' as const,
+      stage: 'none' as const,
+      items,
       note: note.trim() ? note.trim() : undefined,
     };
     addRequest(record);
+    playSuccess();
     navigate({ screen: 'confirmation', requestId: record.id, fromSubmit: true });
   };
 
@@ -84,13 +180,7 @@ export function MedicineRequestPage() {
       <main className="page-content form-content">
         <RequestSteps firstLabel={t('stepChooseMedicine')} current={step === 'form' ? 1 : 2} />
         {step === 'form' ? (
-          <form
-            className="form-stack"
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleReview();
-            }}
-          >
+          <div className="form-stack">
             <div className="form-intro">
               <span className="form-pharmacy-chip">
                 <Icon name="qr" size={14} />
@@ -109,25 +199,25 @@ export function MedicineRequestPage() {
                   <input
                     id="medicine-name"
                     type="search"
-                    value={medicineName}
+                    value={query}
                     onChange={(event) => {
-                      setMedicineName(event.target.value);
+                      setQuery(event.target.value);
                       if (error) setError('');
                     }}
                     placeholder={t('searchPlaceholder')}
                     autoComplete="off"
                     autoCapitalize="words"
                     inputMode="text"
-                    enterKeyHint="next"
+                    enterKeyHint="search"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? 'medicine-error' : 'medicine-hint'}
                   />
-                  {medicineName && (
+                  {query && (
                     <button
                       type="button"
                       className="input-clear"
                       aria-label={t('clearSearch')}
-                      onClick={() => setMedicineName('')}
+                      onClick={() => setQuery('')}
                     >
                       <Icon name="close" size={16} />
                     </button>
@@ -149,16 +239,13 @@ export function MedicineRequestPage() {
                 {suggestions.length > 0 ? (
                   <div className="suggestion-list">
                     {suggestions.map((medicine) => {
-                      const active = matched?.id === medicine.id;
+                      const added = isAdded(medicine);
                       return (
                         <button
                           key={medicine.id}
                           type="button"
-                          className={`suggestion-item${active ? ' is-selected' : ''}`}
-                          onClick={() => {
-                            setMedicineName(medicineLabel(medicine));
-                            setError('');
-                          }}
+                          className={`suggestion-item${added ? ' is-selected' : ''}`}
+                          onClick={() => addCatalogMedicine(medicine)}
                         >
                           <span className="suggestion-main">
                             <strong>{medicine.name}</strong>
@@ -166,7 +253,7 @@ export function MedicineRequestPage() {
                               {medicine.strength} · {t(medicine.packKey)}
                             </small>
                           </span>
-                          {active ? (
+                          {added ? (
                             <Icon name="check" size={17} />
                           ) : (
                             <Icon name="plus" size={16} />
@@ -180,57 +267,119 @@ export function MedicineRequestPage() {
                 )}
               </div>
 
-              {matched && (
-                <div className="selected-pack">
-                  <span>
-                    {t('strengthLabel')}: {matched.strength}
-                  </span>
-                  <strong>{t(matched.packKey)}</strong>
+              {trimmed && !exactMatch && (
+                <div className="manual-add">
+                  <label className="unit-select-field" htmlFor="manual-unit">
+                    <span className="field-label">{t('manualUnitLabel')}</span>
+                    <select
+                      id="manual-unit"
+                      value={manualUnit}
+                      onChange={(event) => setManualUnit(event.target.value as UnitKey)}
+                    >
+                      {UNIT_KEYS.map((unitKey) => (
+                        <option key={unitKey} value={unitKey}>
+                          {t(unitKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-secondary" onClick={addManualItem}>
+                    <Icon name="plus" size={17} />
+                    {t('addTypedItem', { name: trimmed })}
+                  </button>
                 </div>
               )}
             </div>
 
             <div className="card form-card">
-              <div className="qty-row">
-                <div>
-                  <span className="field-label">{t('quantityLabel')}</span>
-                  <span className="field-hint block">
-                    {matched ? `${matched.strength} · ${t(matched.packKey)}` : t('manualHint')}
-                  </span>
-                </div>
-                <div className="stepper">
-                  <button
-                    type="button"
-                    className="stepper-btn"
-                    aria-label={t('qtyDecrease')}
-                    disabled={quantity <= 1}
-                    onClick={() => setQuantity((current) => clampQty(current - 1))}
-                  >
-                    <Icon name="minus" size={18} />
-                  </button>
-                  <input
-                    type="number"
-                    className="stepper-input"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min={1}
-                    max={20}
-                    value={quantity}
-                    aria-label={t('quantityLabel')}
-                    onChange={(event) => setQuantity(clampQty(Number(event.target.value)))}
-                  />
-                  <button
-                    type="button"
-                    className="stepper-btn"
-                    aria-label={t('qtyIncrease')}
-                    disabled={quantity >= 20}
-                    onClick={() => setQuantity((current) => clampQty(current + 1))}
-                  >
-                    <Icon name="plus" size={18} />
-                  </button>
-                </div>
+              <div className="card-heading">
+                <h2>{t('medItemsTitle')}</h2>
+                <p>{items.length === 0 ? t('medItemsEmpty') : t('multipleHint')}</p>
               </div>
 
+              {items.length > 0 && (
+                <ul className="added-items">
+                  {items.map((item) => {
+                    const unitLabel = quantityUnitLabel(item.quantity, item.unitKey, t);
+                    return (
+                      <li key={item.id} className="added-item">
+                        <div className="added-item-head">
+                          <div className="added-item-info">
+                            <strong>{item.name}</strong>
+                            {(item.strength || item.packKey) && (
+                              <span className="added-item-meta">
+                                {[item.strength, item.packKey ? t(item.packKey) : null]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="icon-button soft danger"
+                            aria-label={`${t('removeItem')}: ${item.name}`}
+                            onClick={() => removeItem(item.id)}
+                          >
+                            <Icon name="trash" size={17} />
+                          </button>
+                        </div>
+                        <div className="added-item-controls">
+                          {!item.medicineId && (
+                            <label className="unit-select-inline">
+                              <span className="sr-only">{t('unitLabel')}</span>
+                              <select
+                                value={item.unitKey}
+                                aria-label={t('unitLabel')}
+                                onChange={(event) =>
+                                  updateUnit(item.id, event.target.value as UnitKey)
+                                }
+                              >
+                                {UNIT_KEYS.map((unitKey) => (
+                                  <option key={unitKey} value={unitKey}>
+                                    {t(unitKey)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          <div className="stepper compact">
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              aria-label={t('qtyDecrease')}
+                              disabled={item.quantity <= 1}
+                              onClick={() => updateQuantity(item.id, -1)}
+                            >
+                              <Icon name="minus" size={17} />
+                            </button>
+                            <span className="stepper-value" aria-live="polite">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              aria-label={t('qtyIncrease')}
+                              disabled={item.quantity >= 20}
+                              onClick={() => updateQuantity(item.id, 1)}
+                            >
+                              <Icon name="plus" size={17} />
+                            </button>
+                          </div>
+                          <span className="added-item-unit">{unitLabel}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <p className="micro-note">
+                <Icon name="info" size={15} />
+                {t('priceLaterNote')}
+              </p>
+            </div>
+
+            <div className="card form-card">
               <label className="field" htmlFor="medicine-note">
                 <span className="field-label">{t('noteLabel')}</span>
                 <textarea
@@ -247,11 +396,15 @@ export function MedicineRequestPage() {
               </label>
             </div>
 
-            <button type="submit" className="btn btn-primary btn-large form-submit">
+            <button
+              type="button"
+              className="btn btn-primary btn-large form-submit"
+              onClick={handleReview}
+            >
               {t('reviewButton')}
               <Icon name="chevronRight" size={19} />
             </button>
-          </form>
+          </div>
         ) : (
           <div className="form-stack">
             <div className="form-intro">
@@ -264,21 +417,27 @@ export function MedicineRequestPage() {
                 <span>{qrPharmacy.name}</span>
                 <span className="review-demo">{t('demoShort')}</span>
               </div>
+
+              <h2 className="review-section-title">{t('requestItemsTitle')}</h2>
+              <ul className="summary-items">
+                {items.map((item) => (
+                  <li key={item.id} className="summary-item">
+                    <div className="summary-item-info">
+                      <strong>{item.name}</strong>
+                      {item.strength && <small>{item.strength}</small>}
+                    </div>
+                    <span className="summary-item-qty">
+                      {item.quantity} {quantityUnitLabel(item.quantity, item.unitKey, t)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="micro-note">
+                <Icon name="info" size={15} />
+                {t('priceLaterNote')}
+              </p>
+
               <dl className="summary-list">
-                <div className="summary-row">
-                  <dt>{t('medicineSummary')}</dt>
-                  <dd>{trimmed}</dd>
-                </div>
-                <div className="summary-row">
-                  <dt>{t('quantitySummary')}</dt>
-                  <dd>{quantity}</dd>
-                </div>
-                {matched && (
-                  <div className="summary-row">
-                    <dt>{t('packLabel')}</dt>
-                    <dd>{t(matched.packKey)}</dd>
-                  </div>
-                )}
                 <div className="summary-row">
                   <dt>{t('noteSummary')}</dt>
                   <dd>{note.trim() || t('noNote')}</dd>

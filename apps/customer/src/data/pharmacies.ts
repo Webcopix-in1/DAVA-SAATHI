@@ -11,7 +11,7 @@ export const pharmacies: Pharmacy[] = [
     phone: '+91 98200 41001',
     image: 'images/pharmacy-1.jpg',
     hours: { open: '06:30', close: '23:00' },
-    owner: { name: 'Rakesh Sharma', photo: 'images/owner-1.jpg' },
+    owner: { name: 'Rakesh Sharma', roleKey: 'ownerRolePharmacist', photo: 'images/owner-1.jpg' },
   },
   {
     id: 'greenleaf',
@@ -23,7 +23,7 @@ export const pharmacies: Pharmacy[] = [
     phone: '+91 98200 41002',
     image: 'images/pharmacy-2.jpg',
     hours: { open: '00:00', close: '23:59' },
-    owner: { name: 'Neha Kulkarni', photo: 'images/owner-2.jpg' },
+    owner: { name: 'Neha Kulkarni', roleKey: 'ownerRolePharmacist', photo: 'images/owner-2.jpg' },
   },
   {
     id: 'citycare',
@@ -35,7 +35,7 @@ export const pharmacies: Pharmacy[] = [
     phone: '+91 98200 41003',
     image: 'images/pharmacy-3.jpg',
     hours: { open: '00:00', close: '23:59' },
-    owner: { name: 'Imran Shaikh' },
+    owner: { name: 'Imran Shaikh', roleKey: 'ownerRoleManager' },
   },
   {
     id: 'wellbeing',
@@ -47,6 +47,7 @@ export const pharmacies: Pharmacy[] = [
     phone: '+91 98200 41004',
     image: 'images/pharmacy-4.jpg',
     hours: { open: '09:00', close: '20:00' },
+    owner: { name: 'Farhan Qureshi', roleKey: 'ownerRoleManager' },
   },
   {
     id: 'aaram',
@@ -58,7 +59,7 @@ export const pharmacies: Pharmacy[] = [
     phone: '+91 98200 41005',
     image: 'images/pharmacy-5.jpg',
     hours: { open: '08:00', close: '22:30' },
-    owner: { name: 'Sunita Desai', photo: 'images/owner-3.jpg' },
+    owner: { name: 'Sunita Desai', roleKey: 'ownerRolePharmacist', photo: 'images/owner-3.jpg' },
   },
 ];
 
