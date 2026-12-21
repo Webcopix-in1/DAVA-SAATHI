@@ -1,17 +1,20 @@
 import { enIN, type TranslationKey } from './en-IN';
+import { hinglish } from './hinglish';
 import { hiIN } from './hi-IN';
 import { enUS } from './en-US';
 
-export type Locale = 'en-IN' | 'hi-IN' | 'en-US';
+export type Locale = 'hi-Latn' | 'hi-IN' | 'en-US';
+
+export const DEFAULT_LOCALE: Locale = 'hi-Latn';
 
 export const LOCALES: { code: Locale; labelKey: TranslationKey }[] = [
-  { code: 'en-IN', labelKey: 'langEnIn' },
+  { code: 'hi-Latn', labelKey: 'langHinglish' },
   { code: 'hi-IN', labelKey: 'langHiIn' },
   { code: 'en-US', labelKey: 'langEnUs' },
 ];
 
 export const dictionaries: Record<Locale, Record<TranslationKey, string>> = {
-  'en-IN': enIN,
+  'hi-Latn': hinglish,
   'hi-IN': hiIN,
   'en-US': enUS,
 };
@@ -23,7 +26,7 @@ export function translate(
   key: TranslationKey,
   vars?: Record<string, string | number>,
 ): string {
-  let value = dictionaries[locale][key] ?? enIN[key] ?? key;
+  let value = dictionaries[locale][key] ?? hinglish[key] ?? enIN[key] ?? key;
   if (vars) {
     for (const [name, replacement] of Object.entries(vars)) {
       value = value.replace(new RegExp(`\\{${name}\\}`, 'g'), String(replacement));

@@ -154,6 +154,12 @@ export function ConfirmationPage() {
                   </dd>
                 </div>
               )}
+              {request.kind === 'prescription' && request.sampleImage === 'local-demo' && (
+                <div className="summary-row">
+                  <dt>{t('summaryImage')}</dt>
+                  <dd>{t('summaryLocalImage')}</dd>
+                </div>
+              )}
               {request.note && (
                 <div className="summary-row">
                   <dt>{t('noteSummary')}</dt>

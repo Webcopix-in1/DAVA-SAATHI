@@ -20,10 +20,12 @@ export function HomePage() {
     return shopStatus.hasValidHours && shopStatus.isOpen;
   });
   const ownerInitial = qrPharmacy.owner?.name.trim().charAt(0).toUpperCase();
-  const hoursRange = formatHoursRange(qrPharmacy);
+  const hoursRange = formatHoursRange(qrPharmacy, t('open24Hours'));
 
   const statusDetail = status.hasValidHours
-    ? status.isOpen && status.closingInMinutes !== null
+    ? status.is24Hours
+      ? ''
+      : status.isOpen && status.closingInMinutes !== null
       ? t('closesIn', { time: formatDuration(status.closingInMinutes, t) })
       : status.opensAtMinutes !== null
         ? t('opensAt', { time: formatTime(status.opensAtMinutes) })
@@ -57,6 +59,17 @@ export function HomePage() {
               loading="eager"
             />
             <div className="hero-photo-shade" aria-hidden="true" />
+            <div className="float-meds" aria-hidden="true">
+              <span className="float-med float-med-a">
+                <Icon name="pill" size={20} />
+              </span>
+              <span className="float-med float-med-b">
+                <Icon name="sparkle" size={16} />
+              </span>
+              <span className="float-med float-med-c">
+                <Icon name="pill" size={14} />
+              </span>
+            </div>
             <span className="photo-demo-chip">{t('demoShopCard')}</span>
           </div>
 
@@ -70,6 +83,37 @@ export function HomePage() {
               <Icon name="qr" size={15} />
               {t('qrDemoNote')}
             </p>
+
+            <div className="primary-actions">
+              <button
+                type="button"
+                className="action-btn action-btn-primary"
+                onClick={() => navigate({ screen: 'medicine' })}
+              >
+                <span className="action-btn-icon">
+                  <Icon name="search" size={22} />
+                </span>
+                <span className="action-btn-text">
+                  <strong>{t('findMedicine')}</strong>
+                  <small>{t('findMedicineSub')}</small>
+                </span>
+                <Icon name="chevronRight" size={20} />
+              </button>
+              <button
+                type="button"
+                className="action-btn action-btn-secondary"
+                onClick={() => navigate({ screen: 'prescription' })}
+              >
+                <span className="action-btn-icon">
+                  <Icon name="prescription" size={22} />
+                </span>
+                <span className="action-btn-text">
+                  <strong>{t('sendPrescription')}</strong>
+                  <small>{t('sendPrescriptionSub')}</small>
+                </span>
+                <Icon name="chevronRight" size={20} />
+              </button>
+            </div>
 
             <div className="info-rows">
               <div className="info-row">
@@ -125,37 +169,6 @@ export function HomePage() {
                 <Icon name="phone" size={18} />
                 {t('call')}
               </a>
-            </div>
-
-            <div className="primary-actions">
-              <button
-                type="button"
-                className="action-btn action-btn-primary"
-                onClick={() => navigate({ screen: 'medicine' })}
-              >
-                <span className="action-btn-icon">
-                  <Icon name="search" size={21} />
-                </span>
-                <span className="action-btn-text">
-                  <strong>{t('findMedicine')}</strong>
-                  <small>{t('findMedicineSub')}</small>
-                </span>
-                <Icon name="chevronRight" size={19} />
-              </button>
-              <button
-                type="button"
-                className="action-btn action-btn-secondary"
-                onClick={() => navigate({ screen: 'prescription' })}
-              >
-                <span className="action-btn-icon">
-                  <Icon name="prescription" size={21} />
-                </span>
-                <span className="action-btn-text">
-                  <strong>{t('sendPrescription')}</strong>
-                  <small>{t('sendPrescriptionSub')}</small>
-                </span>
-                <Icon name="chevronRight" size={19} />
-              </button>
             </div>
 
             <p className="micro-note">

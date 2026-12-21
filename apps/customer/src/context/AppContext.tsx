@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Locale, TranslationKey } from '../i18n';
-import { translate } from '../i18n';
+import { DEFAULT_LOCALE, translate } from '../i18n';
 import type { Pharmacy, Profile, RequestRecord, RouteState, DemoStatus } from '../types';
 import { getQrPharmacy } from '../data/pharmacies';
 import { createSeedRequests } from '../data/requests';
@@ -63,8 +63,15 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function readLocale(): Locale {
+  const stored = readStorage<string>(KEYS.language, DEFAULT_LOCALE);
+  if (stored === 'en-IN') return DEFAULT_LOCALE;
+  if (stored === 'hi-Latn' || stored === 'hi-IN' || stored === 'en-US') return stored;
+  return DEFAULT_LOCALE;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => readStorage<Locale>(KEYS.language, 'en-IN'));
+  const [locale, setLocaleState] = useState<Locale>(readLocale);
   const [route, setRoute] = useState<RouteState>({ screen: 'splash' });
   const [profile, setProfileState] = useState<Profile>(() =>
     readStorage<Profile>(KEYS.profile, { name: '', phone: '' }),

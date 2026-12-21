@@ -1,7 +1,7 @@
 :root {
   --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bg: #fbf7ef;
+  --bg: #f8f4ea;
   --bg-soft: #f3ede1;
   --surface: #ffffff;
   --ink: #16241e;
@@ -19,8 +19,8 @@
   --red-bg: #fbece9;
   --blue-ink: #4857a6;
   --blue-bg: #eef0fb;
-  --shadow-card: 0 16px 40px rgba(18, 58, 42, 0.08), 0 2px 6px rgba(18, 58, 42, 0.04);
-  --shadow-soft: 0 8px 24px rgba(18, 58, 42, 0.06), 0 1px 3px rgba(18, 58, 42, 0.04);
+  --shadow-card: 0 24px 55px rgba(18, 58, 42, 0.1), 0 3px 10px rgba(18, 58, 42, 0.04);
+  --shadow-soft: 0 12px 30px rgba(18, 58, 42, 0.07), 0 1px 4px rgba(18, 58, 42, 0.04);
 }
 
 *,
@@ -227,11 +227,11 @@ textarea:focus-visible {
 }
 
 .btn {
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
   padding: 11px 20px;
   border-radius: 999px;
   border: 1px solid transparent;
@@ -325,6 +325,7 @@ textarea:focus-visible {
 }
 
 .tabs button {
+  min-height: 44px;
   border: 0;
   background: transparent;
   padding: 9px 18px;
@@ -468,6 +469,7 @@ textarea:focus-visible {
 }
 
 .response-btn {
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
@@ -809,6 +811,7 @@ textarea:focus-visible {
   }
 
   .response-btn {
+    min-height: 44px;
     flex: 1 1 auto;
   }
 

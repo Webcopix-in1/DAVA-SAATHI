@@ -22,6 +22,7 @@ export type IconName =
   | 'minus'
   | 'send'
   | 'image'
+  | 'camera'
   | 'copy'
   | 'check'
   | 'clock'
@@ -138,6 +139,12 @@ const paths: Record<IconName, JSX.Element> = {
       <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
       <circle cx="8.5" cy="9.5" r="1.6" />
       <path d="m4.5 17 4.6-4.2 3.7 3.2 2.7-2.3 4 3.4" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8.5h3l1.5-2h7L17 8.5h3a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17v-7A1.5 1.5 0 0 1 4 8.5Z" />
+      <circle cx="12" cy="13.2" r="3.2" />
     </>
   ),
   copy: (

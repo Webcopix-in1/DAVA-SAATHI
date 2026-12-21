@@ -49,9 +49,11 @@ export function NearbyShopsPage() {
         <div className="shop-list">
           {shops.map((shop) => {
             const status = getOpenStatus(shop);
-            const hoursRange = formatHoursRange(shop);
+            const hoursRange = formatHoursRange(shop, t('open24Hours'));
             const statusDetail = status.hasValidHours
-              ? status.isOpen && status.closingInMinutes !== null
+              ? status.is24Hours
+                ? ''
+                : status.isOpen && status.closingInMinutes !== null
                 ? t('closesIn', { time: formatDuration(status.closingInMinutes, t) })
                 : status.opensAtMinutes !== null
                   ? t('opensAt', { time: formatTime(status.opensAtMinutes) })

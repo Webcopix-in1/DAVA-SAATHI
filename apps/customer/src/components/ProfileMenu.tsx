@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { LOCALES } from '../i18n';
 import { Icon } from './Icon';
@@ -23,6 +23,17 @@ export function ProfileMenu() {
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [canScrollMore, setCanScrollMore] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const updateScrollCue = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element) {
+      setCanScrollMore(false);
+      return;
+    }
+    setCanScrollMore(element.scrollHeight - element.scrollTop - element.clientHeight > 16);
+  }, []);
 
   useEffect(() => {
     if (profileMenuOpen) {
@@ -45,6 +56,20 @@ export function ProfileMenu() {
     };
   }, [profileMenuOpen, setProfileMenuOpen]);
 
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const frame = window.requestAnimationFrame(updateScrollCue);
+    const element = scrollRef.current;
+    const observer = element ? new ResizeObserver(updateScrollCue) : null;
+    if (element && observer) observer.observe(element);
+    window.addEventListener('resize', updateScrollCue);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', updateScrollCue);
+    };
+  }, [profileMenuOpen, editing, locale, updateScrollCue]);
+
   if (!profileMenuOpen) return null;
 
   const initial = profile.name.trim().charAt(0).toUpperCase();
@@ -53,6 +78,7 @@ export function ProfileMenu() {
     setProfile({ name: name.trim(), phone: phone.trim() });
     setEditing(false);
     showToast(t('profileSaved'));
+    window.setTimeout(updateScrollCue, 50);
   };
 
   const handleReset = () => {
@@ -67,6 +93,10 @@ export function ProfileMenu() {
     showToast(t('signedOut'));
   };
 
+  const handleScrollMore = () => {
+    scrollRef.current?.scrollBy({ top: 190, behavior: 'smooth' });
+  };
+
   return (
     <>
       <div
@@ -78,11 +108,11 @@ export function ProfileMenu() {
           className="drawer"
           role="dialog"
           aria-modal="true"
-          aria-label={t('profile')}
+          aria-label={t('menuTitle')}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="drawer-top">
-            <span className="drawer-title">{t('profile')}</span>
+            <span className="drawer-title">{t('menuTitle')}</span>
             <button
               type="button"
               className="icon-button soft"
@@ -93,139 +123,157 @@ export function ProfileMenu() {
             </button>
           </div>
 
-          <div className="drawer-scroll">
-            <section className="drawer-profile-card">
-              <div className="drawer-avatar" aria-hidden="true">
-                {initial ? initial : <Icon name="user" size={24} />}
-              </div>
-              <div className="drawer-profile-info">
-                <strong>{profile.name.trim() || t('guest')}</strong>
-                <span>{profile.phone.trim() || t('browsingGuest')}</span>
-              </div>
-            </section>
-            <p className="drawer-hint">{t('profileOptionalNote')}</p>
+          <div className={`drawer-body${canScrollMore ? ' has-more' : ''}`}>
+            <div className="drawer-scroll" ref={scrollRef} onScroll={updateScrollCue}>
+              <h3 className="drawer-group-label">{t('sectionProfile')}</h3>
 
-            {editing ? (
-              <div className="drawer-form">
-                <label className="field">
-                  <span className="field-label">
-                    {t('nameLabel')} <em>{t('optionalTag')}</em>
+              <section className="drawer-profile-card">
+                <div className="drawer-avatar" aria-hidden="true">
+                  {initial ? initial : <Icon name="user" size={24} />}
+                </div>
+                <div className="drawer-profile-info">
+                  <strong>{profile.name.trim() || t('guest')}</strong>
+                  <span>{profile.phone.trim() || t('browsingGuest')}</span>
+                </div>
+              </section>
+              <p className="drawer-hint">{t('profileOptionalNote')}</p>
+
+              {editing ? (
+                <div className="drawer-form">
+                  <label className="field">
+                    <span className="field-label">
+                      {t('nameLabel')} <em>{t('optionalTag')}</em>
+                    </span>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder={t('namePlaceholder')}
+                      autoComplete="name"
+                      inputMode="text"
+                      enterKeyHint="next"
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="field-label">
+                      {t('phoneLabel')} <em>{t('optionalTag')}</em>
+                    </span>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      placeholder={t('phonePlaceholder')}
+                      autoComplete="tel"
+                      inputMode="tel"
+                      enterKeyHint="done"
+                    />
+                  </label>
+                  <button type="button" className="btn btn-primary btn-small" onClick={handleSave}>
+                    {t('saveProfile')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="drawer-row"
+                  onClick={() => setEditing(true)}
+                >
+                  <span className="drawer-row-icon">
+                    <Icon name="edit" size={19} />
                   </span>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder={t('namePlaceholder')}
-                    autoComplete="name"
-                    inputMode="text"
-                    enterKeyHint="next"
-                  />
-                </label>
-                <label className="field">
-                  <span className="field-label">
-                    {t('phoneLabel')} <em>{t('optionalTag')}</em>
-                  </span>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    placeholder={t('phonePlaceholder')}
-                    autoComplete="tel"
-                    inputMode="tel"
-                    enterKeyHint="done"
-                  />
-                </label>
-                <button type="button" className="btn btn-primary btn-small" onClick={handleSave}>
-                  {t('saveProfile')}
+                  <span>{t('addOptionalInfo')}</span>
+                  <Icon name="chevronRight" size={17} />
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="drawer-row"
-                onClick={() => setEditing(true)}
-              >
+              )}
+
+              <div className="drawer-divider" />
+              <h3 className="drawer-group-label">{t('sectionPreferences')}</h3>
+
+              <section className="drawer-section">
+                <div className="drawer-section-title">
+                  <Icon name="globe" size={18} />
+                  <span>{t('language')}</span>
+                </div>
+                <p className="drawer-hint">{t('languageNote')}</p>
+                <div className="segmented-vertical" role="radiogroup" aria-label={t('language')}>
+                  {LOCALES.map((item) => {
+                    const selected = locale === item.code;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`segmented-option${selected ? ' is-selected' : ''}`}
+                        onClick={() => setLocale(item.code)}
+                      >
+                        <span>{t(item.labelKey)}</span>
+                        {selected && <Icon name="check" size={17} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="drawer-section">
+                <div className="drawer-section-title">
+                  <Icon name="bell" size={18} />
+                  <span>{t('notificationPreference')}</span>
+                </div>
+                <label className="switch-row">
+                  <span>
+                    <strong>{t('notifTitle')}</strong>
+                    <small>{t('notifNote')}</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={notifications}
+                    onChange={(event) => setNotifications(event.target.checked)}
+                  />
+                  <span className="switch-track" aria-hidden="true" />
+                </label>
+              </section>
+
+              <div className="drawer-divider" />
+              <h3 className="drawer-group-label">{t('sectionMore')}</h3>
+
+              <button type="button" className="drawer-row" onClick={() => setPrivacyOpen(true)}>
                 <span className="drawer-row-icon">
-                  <Icon name="edit" size={19} />
+                  <Icon name="shield" size={19} />
                 </span>
-                <span>{t('addOptionalInfo')}</span>
+                <span>{t('helpPrivacy')}</span>
                 <Icon name="chevronRight" size={17} />
               </button>
-            )}
-
-            <div className="drawer-divider" />
-
-            <section className="drawer-section">
-              <div className="drawer-section-title">
-                <Icon name="globe" size={18} />
-                <span>{t('language')}</span>
-              </div>
-              <p className="drawer-hint">{t('languageNote')}</p>
-              <div className="segmented-vertical" role="radiogroup" aria-label={t('language')}>
-                {LOCALES.map((item) => {
-                  const selected = locale === item.code;
-                  return (
-                    <button
-                      key={item.code}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      className={`segmented-option${selected ? ' is-selected' : ''}`}
-                      onClick={() => setLocale(item.code)}
-                    >
-                      <span>{t(item.labelKey)}</span>
-                      {selected && <Icon name="check" size={17} />}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className="drawer-divider" />
-
-            <section className="drawer-section">
-              <div className="drawer-section-title">
-                <Icon name="bell" size={18} />
-                <span>{t('notificationPreference')}</span>
-              </div>
-              <label className="switch-row">
-                <span>
-                  <strong>{t('notifTitle')}</strong>
-                  <small>{t('notifNote')}</small>
+              <button type="button" className="drawer-row" onClick={handleReset}>
+                <span className="drawer-row-icon">
+                  <Icon name="reset" size={19} />
                 </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={notifications}
-                  onChange={(event) => setNotifications(event.target.checked)}
-                />
-                <span className="switch-track" aria-hidden="true" />
-              </label>
-            </section>
+                <span>{t('demoReset')}</span>
+              </button>
+              <button type="button" className="drawer-row drawer-row-danger" onClick={handleSignOut}>
+                <span className="drawer-row-icon">
+                  <Icon name="logout" size={19} />
+                </span>
+                <span>{t('signOut')}</span>
+              </button>
 
-            <div className="drawer-divider" />
+              <p className="drawer-footnote">{t('fictionalData')}</p>
+            </div>
 
-            <button type="button" className="drawer-row" onClick={() => setPrivacyOpen(true)}>
-              <span className="drawer-row-icon">
-                <Icon name="shield" size={19} />
-              </span>
-              <span>{t('helpPrivacy')}</span>
-              <Icon name="chevronRight" size={17} />
-            </button>
-            <button type="button" className="drawer-row" onClick={handleReset}>
-              <span className="drawer-row-icon">
-                <Icon name="reset" size={19} />
-              </span>
-              <span>{t('demoReset')}</span>
-            </button>
-            <button type="button" className="drawer-row drawer-row-danger" onClick={handleSignOut}>
-              <span className="drawer-row-icon">
-                <Icon name="logout" size={19} />
-              </span>
-              <span>{t('signOut')}</span>
-            </button>
-
-            <p className="drawer-footnote">{t('fictionalData')}</p>
+            {canScrollMore && (
+              <button
+                type="button"
+                className="drawer-scroll-cue"
+                onClick={handleScrollMore}
+                aria-label={t('scrollForMore')}
+              >
+                <span>{t('scrollForMore')}</span>
+                <span className="drawer-scroll-cue-icon" aria-hidden="true">
+                  <Icon name="chevronRight" size={14} />
+                </span>
+              </button>
+            )}
           </div>
         </aside>
       </div>

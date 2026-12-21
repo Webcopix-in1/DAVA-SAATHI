@@ -16,14 +16,14 @@ A mobile-first PWA-style experience, designed around a QR code placed at a pharm
 
 | Screen | What it demonstrates |
 | --- | --- |
-| **Splash** | Logo animation and a **Get Started** entry point. |
-| **Pharmacy Home** (opened from a QR) | The QR pharmacy is the most prominent element: photo, address, **Map** and **Call** actions, opening hours, demo Open/Closed status, a "closes in" hint only when valid hours exist, optional owner name/photo, and the two primary actions — **Find a medicine** and **Send prescription**. A separate nearby-open section and clearly marked demo data sit below. |
-| **Medicine request** | Search suggestions or a manually typed medicine name, quantity stepper, optional note and a review step before a demo request is created. |
-| **Prescription request** | Pick one of three harmless sample prescription images, preview it, replace or remove it, then review. An explicit notice explains that this is not a real upload backend. |
-| **Confirmation / status** | A demo request number, a copyable summary, and preset sample responses (Available, Not available, Expected tomorrow) clearly labelled as demo. Responses can be tried for new and reopened requests. |
+| **Splash** | Logo animation, demo badge and a **Get Started** entry point. |
+| **Pharmacy Home** (opened from a QR) | The QR pharmacy is the most prominent element: photo, name, address, opening hours, demo Open/Closed status, a "closes in" hint only when valid hours exist, optional owner name/photo, and the two primary actions — **Find a medicine** and **Send prescription** — placed directly under the chemist's name so they are visible without scrolling. **Find a medicine** is the single strongest-colour button; **Map** and **Call** sit below as quieter secondary actions. A separate nearby-open section and clearly marked demo data follow. Gentle floating medicine accents appear over the shop photo (animation stops with `prefers-reduced-motion`). |
+| **Medicine request** | A 3-step strip (Choose → Check details → Save request) keeps the flow clear. Suggestions show the medicine **name and strength** as text only, with no product photos; a manual name can also be typed. Quantity stepper, optional note and a review step come next. |
+| **Prescription request** | Visible **Camera** and **Gallery** buttons open the phone camera or photo picker and show a preview; three harmless demo sample photos are offered as an alternative. Every photo is labelled **"Local demo preview — not uploaded"**, with a note that it stays on the phone and is never uploaded or sent. Photos can be replaced or removed, then the request is reviewed. |
+| **Confirmation / status** | Clearly titled **Demo request saved**, stating nothing was sent and the request exists only on this device. Shows a demo request number, a copyable summary, and preset sample responses (Available, Not available, Expected tomorrow) labelled as demo. Responses can be tried for new and reopened requests. |
 | **My Requests** | Fictional request history with All / Medicine / Prescription filters and a way to reopen any demo request. |
 | **Nearby Shops** | Fictional shop cards with distance, demo open state, hours and Map/Call links. The QR pharmacy is never replaced by the nearby list, and no live location is requested. |
-| **Help** | Quick-tap FAQ chips (hours, medicine requests, status, contacting the shop), a **preloaded preset-answer demo bot** that is explicitly *not* described as AI, and manual text entry. |
+| **Help** | Quick-tap FAQ chips (hours, medicine requests, status, contacting the shop), a **preloaded preset-answer demo bot** explicitly labelled *AI nahi / Not AI*, and manual text entry. |
 
 **Navigation**
 
@@ -48,19 +48,25 @@ On GitHub Pages this becomes e.g. `/DAVA-SAATHI/customer/?pharmacy=greenleaf` (u
 
 **Languages**
 
-- `en-IN` — English (India), the default. It is a distinct variant and is never labelled Hinglish.
-- `hi-IN` — हिन्दी, with Devanagari text set in Noto Sans Devanagari.
+- `hi-Latn` — **Hinglish (Roman)**, the default. Natural Roman Hindi-English mix written in Latin script, set in Inter.
+- `hi-IN` — हिन्दी, with Devanagari text set in Noto Sans Devanagari (bundled locally as a small woff2 so it still renders offline).
 - `en-US` — English (US), with US spelling variants.
 
-All interface copy lives in language files under `apps/customer/src/i18n/`, and the choice is remembered in `localStorage`.
+All interface copy lives in language files under `apps/customer/src/i18n/`, and the choice is remembered in `localStorage`. A previously stored `en-IN` value migrates to the Hinglish default.
+
+**Profile menu**
+
+The top-right avatar opens a side drawer arranged in three named groups: **Your profile** (guest card, optional name/phone), **Preferences** (language, demo reminders) and **More** (help & privacy, reset demo, sign out). When the drawer can scroll further, a visible **"Scroll for more"** pill, a bottom fade and a thin scrollbar appear; they disappear once the bottom is reached.
 
 **Look and feel**
 
-- Warm cream background (`#fbf7ef`), pharmacy green and mint accents, rounded cards, subtle shadows and restrained glass surfaces.
-- Headings use **Plus Jakarta Sans**, English body text uses **Inter**, Hindi uses **Noto Sans Devanagari**, each with system fallbacks.
+- Warm cream background (`#f8f4ea`), pharmacy green and mint accents, rounded glass-effect cards, soft layered shadows and restrained blur.
+- Headings use **Plus Jakarta Sans**, Latin body text uses **Inter**, Hindi uses **Noto Sans Devanagari**, each with system fallbacks.
+- Every interactive control is at least 44px tall on mobile; primary buttons are full-width and stacked above secondary actions.
 - Realistic pharmacy photography is used for shops, owners and sample prescriptions — no cartoon illustrations.
 - Motion is subtle and respects `prefers-reduced-motion`.
 - **Keyboard and form usability:** focused fields scroll into view, the page can scroll while the keyboard is open, the bottom navigation is hidden and the toast moved while typing, inputs use appropriate mobile `type`, `inputMode` and `autoComplete`, and labels/validation messages stay visible without clipping.
+- **Admin and shop panels:** desktop-style layouts that collapse to a single column on narrow screens; admin tables show a "Scroll sideways" hint on mobile so hidden columns are signposted.
 
 ### Shop panel (`apps/shop`)
 
@@ -108,7 +114,8 @@ Every figure and row is invented sample data and is labelled as demo.
 │   │       ├── context/                  # AppContext (language, profile, requests, navigation)
 │   │       ├── data/                     # pharmacies, medicines, samples, requests, hours, faq
 │   │       ├── hooks/                    # keyboard viewport safety
-│   │       ├── i18n/                     # en-IN, hi-IN, en-US + translate helper
+│   │       ├── i18n/                     # hi-Latn (Hinglish), hi-IN, en-US + translate helper
+│   │       ├── assets/fonts/             # bundled Noto Sans Devanagari woff2
 │   │       ├── pages/                    # Splash, Home, MedicineRequest, Prescription,
 │   │       │                             # Confirmation, MyRequests, NearbyShops, Help
 │   │       └── styles/                   # tokens.css, global.css
@@ -203,14 +210,15 @@ There is intentionally **no in-app panel switcher**: the three apps are separate
 - **Fictional content.** Shops, owners, photos of people, phone numbers, addresses, opening hours, distances, request numbers and admin charts are invented for demonstration. Map links open a generic search for the fictional address and call links use the fictional numbers.
 - **The QR code in the shop panel is not a real QR code.** It is a decorative pattern; the actual demo entry point is the `?pharmacy=<slug>` query parameter.
 - **No location access.** Nearby shops are a fixed fictional list with fixed distances; the app never asks for the device location.
-- **The Help bot is not AI.** It is a fixed rule-based matcher over four preset FAQ answers and is labelled "Preloaded demo answers · Not AI".
+- **The Help bot is not AI.** It is a fixed rule-based matcher over four preset FAQ answers and is labelled "Preloaded demo answers · Not AI" ("Pehle se set demo jawab · AI nahi").
+- **Camera and gallery photos never leave the device.** In the browser they are previewed with an in-memory object URL that is revoked when replaced or removed, and the saved request stores only a placeholder text, not the photo bytes.
 - **No sound is played.** No audio is bundled; any sound preference is not wired to playback.
 - **Fonts load from Google Fonts** at runtime. Offline, the apps fall back to system fonts.
 - **Not production-ready.** There is no authentication, authorisation, validation on a server, rate limiting, audit trail, encryption or compliance handling. Do not present this demo as a live pharmacy service.
 
 ### Privacy warning — do not use real prescriptions
 
-The prescription screen exists only to demonstrate a flow. **Never upload or photograph a real prescription, medicine strip, or any document containing a patient's name, doctor's details, address or other personal health information.** The sample images bundled with the app are stock photos of generic medication with no personal data. Because there is no backend, anything you select stays in your browser and is not transmitted — but the demo must not be used with real patient data.
+The prescription screen exists only to demonstrate a flow. **Never upload or photograph a real prescription, medicine strip, or any document containing a patient's name, doctor's details, address or other personal health information.** The sample images bundled with the app are stock photos of generic medication with no personal data. Camera and gallery photos are previewed locally in the browser only and are not uploaded, stored or transmitted — but the demo must not be used with real patient data.
 
 ---
 
@@ -218,6 +226,6 @@ The prescription screen exists only to demonstrate a flow. **Never upload or pho
 
 - `npm ci` and `npm run build` (which runs `tsc --noEmit` first) succeed for all three apps locally and with the workflow's `--base="/<repo>/<app>/"` override.
 - The generated customer `index.html` references assets and icons under the configured base path, so sub-path hosting works.
-- Customer flows were reviewed for the four-tab navigation, QR pharmacy handling, demo labels, Hindi font switching, keyboard-open form behaviour and reduced-motion support.
+- Headless Chromium checks (390×844 and 320×568, plus 1280×900 for shop/admin) covered: splash → home → medicine request → review → saved request, prescription camera/gallery and sample preview → review → saved request, requests reopen + preset response, nearby, help FAQ chip reply, profile menu scroll cue, language switching (Hinglish / हिंदी / English US), `?pharmacy=greenleaf` deep link, shop panel tabs and admin section buttons. All reported zero horizontal overflow, zero console errors, and no interactive target under 44px on mobile. Keyboard-open behaviour was verified by toggling the root classes (`input-focused`, `keyboard-open`) and confirming the bottom nav hides and focused fields scroll into view; real on-device keyboard height could not be tested in the sandbox.
 
 Deployment itself is only confirmed by the GitHub Actions run — check the Actions tab after pushing.

@@ -1,21 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { RequestSteps } from '../components/RequestSteps';
 import { Icon } from '../components/Icon';
 import { asset } from '../utils';
-import { findSampleImage, sampleImages } from '../data/samples';
+import { sampleImages } from '../data/samples';
 import { generateDemoRequestId } from '../data/requests';
 import type { RequestRecord } from '../types';
+
+interface SelectedPhoto {
+  src: string;
+  label: string;
+  kind: 'sample' | 'local';
+}
 
 export function PrescriptionPage() {
   const { t, navigate, qrPharmacy, addRequest, showToast } = useApp();
   const [step, setStep] = useState<'form' | 'review'>('form');
-  const [selectedSrc, setSelectedSrc] = useState<string | null>(null);
+  const [selected, setSelected] = useState<SelectedPhoto | null>(null);
   const [showChooser, setShowChooser] = useState(true);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const objectUrlRef = useRef<string | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  const selectedSample = findSampleImage(selectedSrc ?? undefined);
+  useEffect(
+    () => () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    },
+    [],
+  );
 
   const handleBack = () => {
     if (step === 'review') {
@@ -25,20 +40,42 @@ export function PrescriptionPage() {
     }
   };
 
-  const chooseSample = (src: string) => {
-    setSelectedSrc(src);
+  const chooseSample = (src: string, label: string) => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    setSelected({ src, label, kind: 'sample' });
     setShowChooser(false);
     setError('');
   };
 
-  const removeSample = () => {
-    setSelectedSrc(null);
+  const handleFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError(t('errorImage'));
+      return;
+    }
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setSelected({ src: url, label: file.name || t('localPhotoLabel'), kind: 'local' });
+    setShowChooser(false);
+    setError('');
+  };
+
+  const clearPhoto = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    setSelected(null);
     setShowChooser(true);
     showToast(t('imageRemoved'));
   };
 
   const handleReview = () => {
-    if (!selectedSrc) {
+    if (!selected) {
       setError(t('errorImage'));
       return;
     }
@@ -48,7 +85,7 @@ export function PrescriptionPage() {
   };
 
   const handleSubmit = () => {
-    if (!selectedSrc) {
+    if (!selected) {
       setStep('form');
       setError(t('errorImage'));
       return;
@@ -59,7 +96,7 @@ export function PrescriptionPage() {
       pharmacyId: qrPharmacy.id,
       createdAt: new Date().toISOString(),
       status: 'pending',
-      sampleImage: selectedSrc,
+      sampleImage: selected.kind === 'sample' ? selected.src : 'local-demo',
       note: note.trim() ? note.trim() : undefined,
     };
     addRequest(record);
@@ -75,6 +112,7 @@ export function PrescriptionPage() {
       />
 
       <main className="page-content form-content">
+        <RequestSteps firstLabel={t('stepChoosePhoto')} current={step === 'form' ? 1 : 2} />
         {step === 'form' ? (
           <div className="form-stack">
             <div className="form-intro">
@@ -97,24 +135,94 @@ export function PrescriptionPage() {
 
             <div className="card form-card">
               <div className="card-heading">
-                <h2>{t('chooseSample')}</h2>
-                <p>{t('chooseSampleSub')}</p>
+                <h2>{t('uploadOptionsTitle')}</h2>
+                <p>{t('uploadOptionsSub')}</p>
               </div>
 
-              {!showChooser && selectedSample ? (
+              {showChooser || !selected ? (
+                <>
+                  <div className="upload-choices">
+                    <button
+                      type="button"
+                      className="upload-choice"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <span className="upload-choice-icon">
+                        <Icon name="camera" size={24} />
+                      </span>
+                      <strong>{t('cameraOption')}</strong>
+                      <small>{t('cameraOptionSub')}</small>
+                    </button>
+                    <button
+                      type="button"
+                      className="upload-choice"
+                      onClick={() => galleryInputRef.current?.click()}
+                    >
+                      <span className="upload-choice-icon">
+                        <Icon name="image" size={24} />
+                      </span>
+                      <strong>{t('galleryOption')}</strong>
+                      <small>{t('galleryOptionSub')}</small>
+                    </button>
+                  </div>
+
+                  <input
+                    ref={cameraInputRef}
+                    className="visually-hidden-input"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(event) => {
+                      handleFile(event.target.files?.[0]);
+                      event.target.value = '';
+                    }}
+                  />
+                  <input
+                    ref={galleryInputRef}
+                    className="visually-hidden-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) => {
+                      handleFile(event.target.files?.[0]);
+                      event.target.value = '';
+                    }}
+                  />
+
+                  <div className="sample-block">
+                    <span className="suggestions-title">{t('orChooseSample')}</span>
+                    <div className="sample-grid">
+                      {sampleImages.map((sample) => (
+                        <button
+                          key={sample.id}
+                          type="button"
+                          className="sample-option"
+                          onClick={() => chooseSample(sample.src, t(sample.labelKey))}
+                        >
+                          <img src={asset(sample.src)} alt={t(sample.labelKey)} loading="lazy" />
+                          <span className="sample-option-label">{t(sample.labelKey)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
                 <div className="sample-preview">
                   <div className="sample-preview-image-wrap">
                     <img
                       className="sample-preview-image"
-                      src={asset(selectedSample.src)}
-                      alt={t(selectedSample.labelKey)}
+                      src={selected.src}
+                      alt={selected.kind === 'local' ? t('localPhotoAlt') : selected.label}
                     />
-                    <span className="sample-preview-badge">{t('sampleBadge')}</span>
+                    <span className="sample-preview-badge">
+                      {selected.kind === 'local' ? t('localPreviewBadge') : t('sampleBadge')}
+                    </span>
                   </div>
                   <div className="sample-preview-meta">
                     <div>
-                      <span className="info-label">{t('selectedLabel')}</span>
-                      <strong>{t(selectedSample.labelKey)}</strong>
+                      <span className="info-label">
+                        {selected.kind === 'local' ? t('localPhotoLabel') : t('selectedLabel')}
+                      </span>
+                      <strong>{selected.label}</strong>
                     </div>
                     <div className="sample-preview-actions">
                       <button
@@ -128,27 +236,19 @@ export function PrescriptionPage() {
                       <button
                         type="button"
                         className="btn btn-ghost-danger btn-small"
-                        onClick={removeSample}
+                        onClick={clearPhoto}
                       >
                         <Icon name="trash" size={16} />
                         {t('remove')}
                       </button>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="sample-grid">
-                  {sampleImages.map((sample) => (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      className={`sample-option${selectedSrc === sample.src ? ' is-selected' : ''}`}
-                      onClick={() => chooseSample(sample.src)}
-                    >
-                      <img src={asset(sample.src)} alt={t(sample.labelKey)} loading="lazy" />
-                      <span className="sample-option-label">{t(sample.labelKey)}</span>
-                    </button>
-                  ))}
+                  {selected.kind === 'local' && (
+                    <p className="micro-note local-note">
+                      <Icon name="info" size={15} />
+                      {t('localPreviewNote')}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -202,16 +302,20 @@ export function PrescriptionPage() {
                 <span>{qrPharmacy.name}</span>
                 <span className="review-demo">{t('demoShort')}</span>
               </div>
-              {selectedSample && (
+              {selected && (
                 <div className="review-sample">
                   <img
-                    src={asset(selectedSample.src)}
-                    alt={t(selectedSample.labelKey)}
+                    src={selected.src}
+                    alt={selected.kind === 'local' ? t('localPhotoAlt') : selected.label}
                   />
                   <div>
-                    <span className="info-label">{t('summaryImage')}</span>
-                    <strong>{t(selectedSample.labelKey)}</strong>
-                    <span className="sample-preview-badge inline">{t('sampleBadge')}</span>
+                    <span className="info-label">
+                      {selected.kind === 'local' ? t('summaryLocalImage') : t('summaryImage')}
+                    </span>
+                    <strong>{selected.label}</strong>
+                    <span className="sample-preview-badge inline">
+                      {selected.kind === 'local' ? t('localPreviewBadge') : t('sampleBadge')}
+                    </span>
                   </div>
                 </div>
               )}

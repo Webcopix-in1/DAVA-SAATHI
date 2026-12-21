@@ -378,7 +378,8 @@ function App() {
                     View all shops
                   </button>
                 </div>
-                <div className="table-wrap">
+                <p className="table-hint">Scroll sideways to see all columns →</p>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label="Demo table, scrolls sideways">
                   <table>
                     <thead>
                       <tr>
@@ -427,7 +428,8 @@ function App() {
                   />
                 </label>
               </div>
-              <div className="table-wrap">
+              <p className="table-hint">Scroll sideways to see all columns →</p>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label="Demo table, scrolls sideways">
                 <table>
                   <thead>
                     <tr>
@@ -492,7 +494,8 @@ function App() {
                   </select>
                 </label>
               </div>
-              <div className="table-wrap">
+              <p className="table-hint">Scroll sideways to see all columns →</p>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label="Demo table, scrolls sideways">
                 <table>
                   <thead>
                     <tr>

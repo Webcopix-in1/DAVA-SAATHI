@@ -1,6 +1,6 @@
 import type { TranslationKey } from './i18n';
 
-export type Locale = 'en-IN' | 'hi-IN' | 'en-US';
+export type Locale = 'hi-Latn' | 'hi-IN' | 'en-US';
 
 export type ScreenName =
   | 'splash'
@@ -38,6 +38,7 @@ export interface Pharmacy {
 export interface Medicine {
   id: string;
   name: string;
+  strength: string;
   packKey: TranslationKey;
 }
 

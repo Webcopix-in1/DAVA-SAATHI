@@ -25,6 +25,10 @@ export function useKeyboardSafety(): void {
       const viewport = window.visualViewport;
       const keyboardOpen = viewport ? window.innerHeight - viewport.height > 140 : false;
       root.classList.toggle('keyboard-open', keyboardOpen);
+      root.style.setProperty(
+        '--keyboard-height',
+        `${viewport ? Math.max(0, Math.round(window.innerHeight - viewport.height)) : 0}px`,
+      );
     };
 
     const handleFocusIn = (event: FocusEvent) => {

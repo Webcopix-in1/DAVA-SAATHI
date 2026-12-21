@@ -3,6 +3,7 @@ import type { Locale } from '../i18n';
 
 export interface OpenStatus {
   hasValidHours: boolean;
+  is24Hours: boolean;
   isOpen: boolean;
   closingInMinutes: number | null;
   opensAtMinutes: number | null;
@@ -30,6 +31,7 @@ export function getOpenStatus(pharmacy: Pharmacy, now: Date = new Date()): OpenS
   if (openMinutes === null || closeMinutes === null || openMinutes >= closeMinutes) {
     return {
       hasValidHours: false,
+      is24Hours: false,
       isOpen: false,
       closingInMinutes: null,
       opensAtMinutes: null,
@@ -40,8 +42,10 @@ export function getOpenStatus(pharmacy: Pharmacy, now: Date = new Date()): OpenS
 
   const current = now.getHours() * 60 + now.getMinutes();
   const isOpen = current >= openMinutes && current < closeMinutes;
+  const is24Hours = openMinutes === 0 && closeMinutes >= 23 * 60 + 59;
   return {
     hasValidHours: true,
+    is24Hours,
     isOpen,
     closingInMinutes: isOpen ? closeMinutes - current : null,
     opensAtMinutes: isOpen ? null : openMinutes,
@@ -72,11 +76,12 @@ export function formatDuration(
   return t('timeHoursMinutes', { h: hours, m: mins });
 }
 
-export function formatHoursRange(pharmacy: Pharmacy): string {
+export function formatHoursRange(pharmacy: Pharmacy, allDayLabel = '24 hours'): string {
   const { open, close } = pharmacy.hours ?? {};
   const openMinutes = parseTimeToMinutes(open);
   const closeMinutes = parseTimeToMinutes(close);
   if (openMinutes === null || closeMinutes === null) return '';
+  if (openMinutes === 0 && closeMinutes >= 23 * 60 + 59) return allDayLabel;
   return `${formatTime(openMinutes)} – ${formatTime(closeMinutes)}`;
 }
 

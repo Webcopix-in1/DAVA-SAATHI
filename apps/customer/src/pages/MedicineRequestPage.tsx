@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { RequestSteps } from '../components/RequestSteps';
 import { Icon } from '../components/Icon';
-import { medicines } from '../data/medicines';
+import { medicineLabel, medicines } from '../data/medicines';
 import { generateDemoRequestId } from '../data/requests';
 import type { RequestRecord } from '../types';
 
@@ -17,7 +18,9 @@ export function MedicineRequestPage() {
   const trimmed = medicineName.trim();
   const matched = useMemo(
     () =>
-      medicines.find((medicine) => medicine.name.toLowerCase() === trimmed.toLowerCase()) ?? null,
+      medicines.find(
+        (medicine) => medicineLabel(medicine).toLowerCase() === trimmed.toLowerCase(),
+      ) ?? null,
     [trimmed],
   );
 
@@ -26,7 +29,7 @@ export function MedicineRequestPage() {
     const term = trimmed.toLowerCase();
     return medicines.filter(
       (medicine) =>
-        medicine.name.toLowerCase().includes(term) || medicine.id.includes(term.replace(/\s+/g, '-')),
+        medicineLabel(medicine).toLowerCase().includes(term) || medicine.id.includes(term.replace(/\s+/g, '-')),
     );
   }, [trimmed]);
 
@@ -79,6 +82,7 @@ export function MedicineRequestPage() {
       />
 
       <main className="page-content form-content">
+        <RequestSteps firstLabel={t('stepChooseMedicine')} current={step === 'form' ? 1 : 2} />
         {step === 'form' ? (
           <form
             className="form-stack"
@@ -152,13 +156,15 @@ export function MedicineRequestPage() {
                           type="button"
                           className={`suggestion-item${active ? ' is-selected' : ''}`}
                           onClick={() => {
-                            setMedicineName(medicine.name);
+                            setMedicineName(medicineLabel(medicine));
                             setError('');
                           }}
                         >
                           <span className="suggestion-main">
                             <strong>{medicine.name}</strong>
-                            <small>{t(medicine.packKey)}</small>
+                            <small>
+                              {medicine.strength} · {t(medicine.packKey)}
+                            </small>
                           </span>
                           {active ? (
                             <Icon name="check" size={17} />
@@ -176,7 +182,9 @@ export function MedicineRequestPage() {
 
               {matched && (
                 <div className="selected-pack">
-                  <span>{t('packLabel')}</span>
+                  <span>
+                    {t('strengthLabel')}: {matched.strength}
+                  </span>
                   <strong>{t(matched.packKey)}</strong>
                 </div>
               )}
@@ -186,7 +194,9 @@ export function MedicineRequestPage() {
               <div className="qty-row">
                 <div>
                   <span className="field-label">{t('quantityLabel')}</span>
-                  <span className="field-hint block">{t('packLabel')}: {matched ? t(matched.packKey) : '—'}</span>
+                  <span className="field-hint block">
+                    {matched ? `${matched.strength} · ${t(matched.packKey)}` : t('manualHint')}
+                  </span>
                 </div>
                 <div className="stepper">
                   <button
